@@ -91,7 +91,6 @@ def main(argv=None) -> int:
     p.add_argument("--scenarios", nargs="*", default=list(DEFAULT_SCENARIOS))
     p.add_argument("--adapters", nargs="*", default=["analytic", "physx"],
                    choices=["analytic", "physx"])
-    p.add_argument("--config-dir", default="configs")
     p.add_argument("--init-yaw-clamp-deg", type=float, default=30.0,
                    help="clamp drawn initial heading to +/- this in emit-init (negative disables)")
     p.add_argument("--run-timeout-s", type=float, default=300.0,
@@ -99,7 +98,9 @@ def main(argv=None) -> int:
     p.add_argument("--retries", type=int, default=1, help="extra attempts for a failed or hung run")
     p.add_argument("--skip-existing", action="store_true",
                    help="resume: keep existing init files and skip runs whose result JSON exists")
-    args = p.parse_args(argv)
+    # anything else (--specs, --terrain, --altitude-range-m, --settle-step, ...) is passed
+    # straight through to every benchmark_adapter_fidelity call
+    args, extra = p.parse_known_args(argv)
 
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -112,8 +113,7 @@ def main(argv=None) -> int:
             rc = 0
         else:
             rc = sh([PY, "-m", MOD, "--emit-init", str(init), "--seed", str(seed),
-                 "--effective-dt", str(args.effective_dt), "--config-dir", args.config_dir,
-                     "--init-yaw-clamp-deg", str(args.init_yaw_clamp_deg)],
+                     "--init-yaw-clamp-deg", str(args.init_yaw_clamp_deg), *extra],
                     args.run_timeout_s)
         failures += rc != 0
 
@@ -122,16 +122,14 @@ def main(argv=None) -> int:
             rc = sh([PY, "-m", MOD, "--emit-actions", str(actions_json),
                      "--init-json", str(init), "--seed", str(seed),
                      "--horizon", str(args.horizon),
-                     "--effective-dt", str(args.effective_dt),
-                     "--config-dir", args.config_dir])
+                     "--effective-dt", str(args.effective_dt), *extra])
             failures += rc != 0
 
         common = [
             "--seed", str(seed), "--repeat", str(r),
             "--horizon", str(args.horizon), "--warmup", str(args.warmup),
             "--effective-dt", str(args.effective_dt),
-            "--init-json", str(init), "--out-dir", str(args.out_dir),
-            "--config-dir", args.config_dir,
+            "--init-json", str(init), "--out-dir", str(args.out_dir), *extra,
         ]
         for adapter in args.adapters:
             for scenario in args.scenarios:

@@ -190,16 +190,17 @@ def rollout_scripted_descent(
     mass = float(configs["rocket"].get("mass_kg", 1.63))
     g = float(configs["sim"].get("gravity_mps2", 1.62))
     f_max = float(configs["rocket"].get("thrust", {}).get("max_newtons", 30.0))
-    max_gimbal_rad = np.deg2rad(float(getattr(adapter, "max_gimbal_deg", 12.0)))
-    target_xy = np.asarray(adapter.reset_sample.target_position, dtype=np.float64)[:2]
+    max_gimbal_rad = np.deg2rad(float(configs["rocket"].get("thrust", {}).get("max_gimbal_deg", 12.0)))
+    target_xy = np.asarray(adapter.target_xy, dtype=np.float64)[:2]
 
     actions = np.zeros((int(horizon), 3), dtype=np.float32)
     for i in range(int(horizon)):
-        pos = np.asarray(adapter.state.position, dtype=np.float64)
-        vel = np.asarray(adapter.state.velocity, dtype=np.float64)
-        alt = float(adapter._altitude_to_ground(adapter.state.position))
-        if alt <= 0.15:
+        state = adapter.current_state()
+        pos = np.asarray(state.position, dtype=np.float64)
+        vel = np.asarray(state.linear_velocity, dtype=np.float64)
+        if state.in_contact:
             break  # touched down - leave the rest of the sequence at zero
+        alt = float(state.altitude_to_ground)
 
         # vertical: track an altitude-scheduled descent rate (fast high up, flare near ground)
         vz_ref = -float(np.clip(0.25 * alt + 0.50, 0.35, 3.0))

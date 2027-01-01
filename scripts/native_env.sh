@@ -6,6 +6,7 @@
 # Overrides:
 #   ISAAC_PY   python of the Isaac Lab venv (must import `isaacsim`)
 #   SVF_DEPS   extra --target dir for packages the venv lacks (pyarrow, pytest)
+#   LUNARSIM_ROOT  checkout of github.com/GulogluHaktan/LunarSim (terrain + Isaac scene)
 #
 # The extra packages are installed with --no-deps so they never shadow the numpy that
 # ships with Isaac Sim.
@@ -16,10 +17,16 @@ export ISAAC_PY="${ISAAC_PY:-/media/noron/DISK02/isaac-lab-native/env_isaaclab/b
 export SVF_DEPS="${SVF_DEPS:-$SVF_REPO/.deps}"
 export OMNI_KIT_ACCEPT_EULA=YES
 export PYTHONUNBUFFERED=1
-export PYTHONPATH="$SVF_REPO:$SVF_DEPS"
+export LUNARSIM_ROOT="${LUNARSIM_ROOT:-$(cd "$SVF_REPO/.." && pwd)/LunarSim}"
+export PYTHONPATH="$SVF_REPO:$LUNARSIM_ROOT:$SVF_DEPS"
 
 if [ ! -x "$ISAAC_PY" ]; then
   echo "[native_env] ISAAC_PY not found: $ISAAC_PY" >&2
+  return 1 2>/dev/null || exit 1
+fi
+
+if [ ! -d "$LUNARSIM_ROOT/lunarsim" ]; then
+  echo "[native_env] LunarSim not found: $LUNARSIM_ROOT" >&2
   return 1 2>/dev/null || exit 1
 fi
 

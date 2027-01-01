@@ -22,7 +22,7 @@ from typing import Any
 
 import numpy as np
 
-from app.rl_types import RocketKinematicState
+from app.sim_types import RocketKinematicState
 
 
 def _quat_rotate_wxyz(q: np.ndarray, v: np.ndarray) -> np.ndarray:
